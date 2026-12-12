@@ -55,14 +55,11 @@ function transform(el, x, y, s, ms) {
 
 function layout(d) {
 	var W = window.innerWidth, H = window.innerHeight;
-	var base = Math.max(W / d.w, H / d.h) * 1.16;
-	var w = d.w * base, h = d.h * base;
+	var w = W * 1.08, h = H * 1.04;
 	var dir = Math.random() < .5 ? -1 : 1;
 	var travel = (w - W) / 2;
-	var cx = (W - w) / 2;
-	var cy = Math.min(0, Math.max(H - h, H / 2 - h * (d.fy || .5)));
-	var drift = Math.min(h * .012, Math.abs(cy), Math.abs(H - h - cy));
-	return {base: base, from: {x: cx - dir * travel, y: cy, s: 1}, to: {x: cx + dir * travel * .7, y: cy - drift, s: 1.03}};
+	var cx = (W - w) / 2, cy = (H - h) / 2;
+	return {w: w, h: h, from: {x: cx - dir * travel, y: cy, s: 1}, to: {x: cx + dir * travel * .7, y: cy, s: 1.02}};
 }
 
 function show() {
@@ -76,8 +73,8 @@ function show() {
 	var pic = document.createElement("img");
 	pic.className = "pic";
 	pic.src = d.src;
-	pic.width = Math.round(d.w * L.base);
-	pic.height = Math.round(d.h * L.base);
+	pic.width = Math.round(L.w);
+	pic.height = Math.round(L.h);
 	slide.appendChild(pic);
 	stage.appendChild(slide);
 	transform(pic, L.from.x, L.from.y, L.from.s, 0);
