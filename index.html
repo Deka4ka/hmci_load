@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Homicidium</title>
+<style>
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+body { font-family: "Bebas Neue", Impact, "Arial Narrow", "Arial Black", sans-serif; color: #fff; }
+#stage { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+.slide { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; -webkit-transition: opacity 1.8s ease; transition: opacity 1.8s ease; }
+.slide.on { opacity: 1; }
+.slide .bg { position: absolute; left: -5%; top: -5%; width: 110%; height: 110%; background-size: cover; background-position: center; }
+.slide .pic { position: absolute; left: 0; top: 0; -webkit-transform-origin: 0 0; transform-origin: 0 0; -webkit-box-shadow: 0 0 80px 30px rgba(0, 0, 0, .55); box-shadow: 0 0 80px 30px rgba(0, 0, 0, .55); }
+.slide.full .pic { -webkit-box-shadow: none; box-shadow: none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<audio id="music" loop preload="auto">
+	<source src="audio/music.ogg" type="audio/ogg">
+</audio>
+<script>
+var SLIDES = [
+	{src: "img/s01.jpg", bg: "img/b01.jpg", w: 960, h: 1280},
+	{src: "img/s02.jpg", bg: "img/b02.jpg", w: 816, h: 1080},
+	{src: "img/s03.jpg", bg: "img/b03.jpg", w: 1080, h: 1080},
+	{src: "img/s04.jpg", bg: "img/b04.jpg", w: 840, h: 1080},
+	{src: "img/s05.jpg", bg: "img/b05.jpg", w: 1831, h: 1080},
+	{src: "img/s06.jpg", bg: "img/b06.jpg", w: 1080, h: 1080},
+	{src: "img/s07.jpg", bg: "img/b07.jpg", w: 1098, h: 1080},
+	{src: "img/s08.jpg", bg: "img/b08.jpg", w: 1838, h: 1080},
+	{src: "img/s09.jpg", bg: "img/b09.jpg", w: 1080, h: 1330},
+	{src: "img/s10.jpg", bg: "img/b10.jpg", w: 1280, h: 1080}
+];
+var HOLD = 16000, FADE = 1600, VOLUME = .55, EASE = "cubic-bezier(.08, .72, .16, 1)";
+var stage = document.getElementById("stage");
+var order = [], pos = 0, last = -1, current = null;
+
+function shuffle() {
+	order = [];
+	for (var i = 0; i < SLIDES.length; i++) order.push(i);
+	for (var j = order.length - 1; j > 0; j--) {
+		var k = Math.floor(Math.random() * (j + 1));
+		var t = order[j]; order[j] = order[k]; order[k] = t;
+	}
+	if (order[0] === last && order.length > 1) { var s = order[0]; order[0] = order[1]; order[1] = s; }
+	pos = 0;
+}
+
+function transform(el, x, y, s, ms) {
+	var v = "translate(" + x + "px," + y + "px) scale(" + s + ")";
+	el.style.webkitTransition = ms > 0 ? "-webkit-transform " + ms + "ms " + EASE : "none";
+	el.style.transition = ms > 0 ? "transform " + ms + "ms " + EASE : "none";
+	el.style.webkitTransform = v;
+	el.style.transform = v;
+}
+
+function layout(d) {
+	var W = window.innerWidth, H = window.innerHeight;
+	var full = d.w / d.h >= (W / H) * .9;
+	var base = full ? Math.max(W / d.w, H / d.h) * 1.2 : (H * 1.06) / d.h;
+	var w = d.w * base, h = d.h * base;
+	var dir = Math.random() < .5 ? -1 : 1;
+	var travel = full ? (w - W) / 2 : W * .11;
+	var cx = (W - w) / 2, cy = (H - h) / 2;
+	return {full: full, base: base, from: {x: cx - dir * travel, y: cy, s: 1}, to: {x: cx + dir * travel * .7, y: cy - h * .01, s: 1.04}};
+}
+
+function show() {
+	if (pos >= order.length) shuffle();
+	var idx = order[pos++];
+	last = idx;
+	var d = SLIDES[idx];
+	var L = layout(d);
+	var slide = document.createElement("div");
+	slide.className = "slide" + (L.full ? " full" : "");
+	var bg = document.createElement("div");
+	bg.className = "bg";
+	bg.style.backgroundImage = "url(" + d.bg + ")";
+	var pic = document.createElement("img");
+	pic.className = "pic";
+	pic.src = d.src;
+	pic.width = Math.round(d.w * L.base);
+	pic.height = Math.round(d.h * L.base);
+	slide.appendChild(bg);
+	slide.appendChild(pic);
+	stage.appendChild(slide);
+	transform(pic, L.from.x, L.from.y, L.from.s, 0);
+	var old = current;
+	current = slide;
+	setTimeout(function () {
+		slide.className += " on";
+		transform(pic, L.to.x, L.to.y, L.to.s, HOLD + FADE * 2);
+	}, 60);
+	if (old) setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, FADE + 200);
+	setTimeout(show, HOLD + FADE);
+}
+
+function preload() {
+	for (var i = 0; i < SLIDES.length; i++) { var im = new Image(); im.src = SLIDES[i].src; }
+}
+
+function startMusic() {
+	var a = document.getElementById("music");
+	if (!a || !a.play) return;
+	a.volume = 0;
+	var kick = function () {
+		try {
+			var p = a.play();
+			if (p && p.then) p.then(function () {}, function () {});
+		} catch (e) {}
+	};
+	kick();
+	var tries = setInterval(function () { if (a.paused) kick(); else clearInterval(tries); }, 1000);
+	var wake = function () { if (a.paused) kick(); };
+	document.addEventListener("mousedown", wake, false);
+	document.addEventListener("keydown", wake, false);
+	var v = 0;
+	var t = setInterval(function () {
+		v = Math.min(v + .02, VOLUME);
+		a.volume = v;
+		if (v >= VOLUME) clearInterval(t);
+	}, 80);
+}
+
+function GameDetails(servername, serverurl, mapname, maxplayers, steamid, gamemode, volume, language) {
+	volume = parseFloat(volume);
+	if (volume > .1) {
+		VOLUME = Math.max(Math.min(volume, 1) * .7, .25);
+		var a = document.getElementById("music");
+		if (a && a.volume > VOLUME) a.volume = VOLUME;
+	}
+}
+function SetFilesTotal() {}
+function SetFilesNeeded() {}
+function DownloadingFile() {}
+function SetStatusChanged() {}
+
+preload();
+shuffle();
+show();
+startMusic();
+</script>
+</body>
+</html>
