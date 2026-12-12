@@ -9,9 +9,7 @@ body { font-family: "Bebas Neue", Impact, "Arial Narrow", "Arial Black", sans-se
 #stage { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
 .slide { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; -webkit-transition: opacity 1.8s ease; transition: opacity 1.8s ease; }
 .slide.on { opacity: 1; }
-.slide .bg { position: absolute; left: -5%; top: -5%; width: 110%; height: 110%; background-size: cover; background-position: center; }
-.slide .pic { position: absolute; left: 0; top: 0; -webkit-transform-origin: 0 0; transform-origin: 0 0; -webkit-box-shadow: 0 0 80px 30px rgba(0, 0, 0, .55); box-shadow: 0 0 80px 30px rgba(0, 0, 0, .55); }
-.slide.full .pic { -webkit-box-shadow: none; box-shadow: none; }
+.slide .pic { position: absolute; left: 0; top: 0; -webkit-transform-origin: 0 0; transform-origin: 0 0; }
 </style>
 </head>
 <body>
@@ -21,16 +19,16 @@ body { font-family: "Bebas Neue", Impact, "Arial Narrow", "Arial Black", sans-se
 </audio>
 <script>
 var SLIDES = [
-	{src: "img/s01.jpg", bg: "img/b01.jpg", w: 960, h: 1280},
-	{src: "img/s02.jpg", bg: "img/b02.jpg", w: 816, h: 1080},
-	{src: "img/s03.jpg", bg: "img/b03.jpg", w: 1080, h: 1080},
-	{src: "img/s04.jpg", bg: "img/b04.jpg", w: 840, h: 1080},
-	{src: "img/s05.jpg", bg: "img/b05.jpg", w: 1831, h: 1080},
-	{src: "img/s06.jpg", bg: "img/b06.jpg", w: 1080, h: 1080},
-	{src: "img/s07.jpg", bg: "img/b07.jpg", w: 1098, h: 1080},
-	{src: "img/s08.jpg", bg: "img/b08.jpg", w: 1838, h: 1080},
-	{src: "img/s09.jpg", bg: "img/b09.jpg", w: 1080, h: 1330},
-	{src: "img/s10.jpg", bg: "img/b10.jpg", w: 1280, h: 1080}
+	{src: "img/s01.jpg", w: 2208, h: 2944, fy: 0.4},
+	{src: "img/s02.jpg", w: 2208, h: 2922, fy: 0.5},
+	{src: "img/s03.jpg", w: 2208, h: 2208, fy: 0.4},
+	{src: "img/s04.jpg", w: 2208, h: 2838, fy: 0.3},
+	{src: "img/s05.jpg", w: 2208, h: 1302, fy: 0.5},
+	{src: "img/s06.jpg", w: 2208, h: 2208, fy: 0.45},
+	{src: "img/s07.jpg", w: 2208, h: 2171, fy: 0.38},
+	{src: "img/s08.jpg", w: 2208, h: 1298, fy: 0.5},
+	{src: "img/s09.jpg", w: 2208, h: 2719, fy: 0.55},
+	{src: "img/s10.jpg", w: 2208, h: 1862, fy: 0.5}
 ];
 var HOLD = 16000, FADE = 1600, VOLUME = .55, EASE = "cubic-bezier(.08, .72, .16, 1)";
 var stage = document.getElementById("stage");
@@ -57,13 +55,14 @@ function transform(el, x, y, s, ms) {
 
 function layout(d) {
 	var W = window.innerWidth, H = window.innerHeight;
-	var full = d.w / d.h >= (W / H) * .9;
-	var base = full ? Math.max(W / d.w, H / d.h) * 1.2 : (H * 1.06) / d.h;
+	var base = Math.max(W / d.w, H / d.h) * 1.16;
 	var w = d.w * base, h = d.h * base;
 	var dir = Math.random() < .5 ? -1 : 1;
-	var travel = full ? (w - W) / 2 : W * .11;
-	var cx = (W - w) / 2, cy = (H - h) / 2;
-	return {full: full, base: base, from: {x: cx - dir * travel, y: cy, s: 1}, to: {x: cx + dir * travel * .7, y: cy - h * .01, s: 1.04}};
+	var travel = (w - W) / 2;
+	var cx = (W - w) / 2;
+	var cy = Math.min(0, Math.max(H - h, H / 2 - h * (d.fy || .5)));
+	var drift = Math.min(h * .012, Math.abs(cy), Math.abs(H - h - cy));
+	return {base: base, from: {x: cx - dir * travel, y: cy, s: 1}, to: {x: cx + dir * travel * .7, y: cy - drift, s: 1.03}};
 }
 
 function show() {
@@ -73,16 +72,12 @@ function show() {
 	var d = SLIDES[idx];
 	var L = layout(d);
 	var slide = document.createElement("div");
-	slide.className = "slide" + (L.full ? " full" : "");
-	var bg = document.createElement("div");
-	bg.className = "bg";
-	bg.style.backgroundImage = "url(" + d.bg + ")";
+	slide.className = "slide";
 	var pic = document.createElement("img");
 	pic.className = "pic";
 	pic.src = d.src;
 	pic.width = Math.round(d.w * L.base);
 	pic.height = Math.round(d.h * L.base);
-	slide.appendChild(bg);
 	slide.appendChild(pic);
 	stage.appendChild(slide);
 	transform(pic, L.from.x, L.from.y, L.from.s, 0);
